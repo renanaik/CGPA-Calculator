@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple CGPA Calculator</title>
+    <!-- Link to the external CSS file -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>CGPA Calculator</h1>
+        
+        <!-- Section to input the number of courses -->
+        <div id="setup-section" class="card">
+            <label for="num-courses">Enter number of courses:</label>
+            <input type="number" id="num-courses" min="1" max="15" value="5">
+            <button onclick="generateCourseInputs()">Generate Form</button>
+        </div>
+
+        <!-- Section for the dynamically generated course inputs -->
+        <div id="courses-section" class="card hidden">
+            <h3>Enter Course Details</h3>
+            <div id="course-inputs"></div>
+            <button onclick="calculateCGPA()" class="calculate-btn">Calculate CGPA</button>
+        </div>
+
+        <!-- Section to display the results -->
+        <div id="result-section" class="card hidden">
+            <h2>Results</h2>
+            <table id="result-table">
+                <thead>
+                    <tr>
+                        <th>Course Name</th>
+                        <th>Grade</th>
+                        <th>Credits</th>
+                        <th>Grade Points</th>
+                    </tr>
+                </thead>
+                <tbody id="result-body">
+                    <!-- Results will be injected here by JavaScript -->
+                </tbody>
+            </table>
+            
+            <div class="summary">
+                <p>Total Credits: <span id="total-credits">0</span></p>
+                <p>Semester GPA / CGPA: <strong id="final-cgpa">0.00</strong></p>
+            </div>
+            
+            <button onclick="resetCalculator()" class="reset-btn">Start Over</button>
+        </div>
+    </div>
+
+    <!-- Link to the external JavaScript file -->
+    <script src="script.js"></script>
+</body>
+</html>
