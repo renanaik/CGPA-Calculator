@@ -35,17 +35,16 @@ Just double-click the `index.html` file to open it in Chrome, Safari, Firefox, o
 ## 2. Backend Console Version (C++)
 
 ### Files:
-- `cgpa.cpp`: A single, simple C++ file.
+- `cgpa.cpp`: C++ console program supporting multi-semester GPA and cumulative CGPA calculation.
+- `cgpa_records.txt`: Created automatically in the folder to save semester and course records across restarts.
 
 ### How it works step-by-step:
-1. The program starts in `main()`. It asks the user in the terminal for the total number of courses.
-2. It uses a `vector` (which is like a flexible array) to store a `struct` of each course. A `struct` is just a basic way to group related variables together (like name, grade, credits).
-3. A `for` loop runs based on the number of courses. For each loop iteration, it uses `cin` to ask you for the Name, Grade (A/B/C/D/F), and Credits.
-4. The `getGradePoint()` function translates your letter grade into a number (A -> 10, B -> 8, etc.).
-5. The program multiplies the grade point by the credits to get the points for that specific subject.
-6. It keeps a running total of `totalCredits` and `totalGradePoints`.
-7. After the loop, it calculates the CGPA by dividing total points by total credits (casting to `double` so it handles decimals properly).
-8. Finally, it uses `iomanip` (`setw`) to print out a nicely aligned table right in the console.
+1. On startup, `cgpa.cpp` loads any previously saved semesters from `cgpa_records.txt`.
+2. A menu lets you add or update a semester, view all saved semesters and cumulative CGPA, or clear saved records.
+3. For each course, `cgpa.cpp` validates non-empty course names, valid grades (`A`, `B`, `C`, `D`, `F`), and positive integer credit hours (re-prompting on invalid input).
+4. `getGradePoint()` translates each letter grade (`A=10`, `B=8`, `C=6`, `D=4`, `F=0`) and `calculateSemesterStats()` computes the semester GPA.
+5. `calculateCumulativeCGPA()` sums total grade points and total credits across all saved semesters (`Total Grade Points / Total Credits`).
+6. Updated records are saved back to `cgpa_records.txt` so they remain available after restarting the program.
 
 ### How to run:
 You need a C++ compiler (like g++ or clang++) installed on your system.
