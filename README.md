@@ -1,57 +1,70 @@
-# Simple CGPA Calculator
+# CGPA Calculator (C++ Backend + Web UI)
 
-This is a very simple beginner-friendly CGPA calculator project. It is split into two independent parts:
-1. **Frontend Web Version** (HTML, CSS, JS)
-2. **Backend Console Version** (C++)
-
-Both parts do the same thing: take course details as input, calculate the total credits and grade points, and output the final GPA/CGPA. 
-
-Because this project uses "no frameworks, no database, no APIs", the frontend and backend are completely separate. Connecting them directly would require advanced concepts like a Node.js server, Python backend, or WebAssembly, which goes against the "beginner-friendly" goal.
+A beginner-friendly CGPA Calculator built in C++ with:
+1. **Interactive Console Mode** (`./cgpa`) supporting multi-semester GPA and cumulative CGPA with local text-file persistence (`cgpa_records.txt`).
+2. **Connected Web UI Mode** (`./cgpa --server` + `index.html`), where the HTML/CSS/JavaScript frontend sends course data to the C++ HTTP server on port `8082` so all validation and GPA/CGPA calculations happen in C++.
 
 ---
 
-## 1. Frontend Web Version
-
-### Files:
-- `index.html`: The structure of the webpage. It has a form to enter the number of courses, which then dynamically generates input fields.
-- `style.css`: Basic plain styling to make the calculator look clean.
-- `script.js`: The logic of the webpage. 
-
-### How it works step-by-step:
-1. When you open `index.html` in your browser, you see a simple box asking for the number of courses.
-2. When you click **Generate Form**, JavaScript runs a loop in `script.js` to create HTML input boxes for Course Name, Grade, and Credits based on the number you entered.
-3. You fill in the details. The dropdown menu for grades has the values A (10), B (8), C (6), D (4), and F (0).
-4. When you click **Calculate CGPA**, JavaScript grabs all the inputs. 
-5. It loops through them, multiplying the `Grade Value` by the `Credits` for each subject.
-6. It adds up the `Total Credits` and `Total Grade Points`.
-7. Finally, it divides Total Grade Points by Total Credits to get the CGPA.
-8. JavaScript takes these final numbers and injects them into a table at the bottom of the page using `innerHTML`.
-
-### How to run:
-Just double-click the `index.html` file to open it in Chrome, Safari, Firefox, or any other web browser!
+## Project Structure
+- `cgpa.cpp`: C++ application containing the grading logic, multi-semester file persistence, console menu, and lightweight POSIX HTTP server (`--server`).
+- `cgpa_records.txt`: Local text file created automatically when saving semesters in console mode.
+- `index.html`: Web interface (unchanged UI).
+- `style.css`: Basic styling for the form and results table.
+- `script.js`: Sends course entries to the C++ backend over `fetch()` and displays the calculated results or backend error messages.
 
 ---
 
-## 2. Backend Console Version (C++)
+## How to Compile
 
-### Files:
-- `cgpa.cpp`: C++ console program supporting multi-semester GPA and cumulative CGPA calculation.
-- `cgpa_records.txt`: Created automatically in the folder to save semester and course records across restarts.
+You need a C++17 compiler (`g++` or `clang++`) on macOS/Linux:
 
-### How it works step-by-step:
-1. On startup, `cgpa.cpp` loads any previously saved semesters from `cgpa_records.txt`.
-2. A menu lets you add or update a semester, view all saved semesters and cumulative CGPA, or clear saved records.
-3. For each course, `cgpa.cpp` validates non-empty course names, valid grades (`A`, `B`, `C`, `D`, `F`), and positive integer credit hours (re-prompting on invalid input).
-4. `getGradePoint()` translates each letter grade (`A=10`, `B=8`, `C=6`, `D=4`, `F=0`) and `calculateSemesterStats()` computes the semester GPA.
-5. `calculateCumulativeCGPA()` sums total grade points and total credits across all saved semesters (`Total Grade Points / Total Credits`).
-6. Updated records are saved back to `cgpa_records.txt` so they remain available after restarting the program.
+```bash
+cd "/Users/rena/Desktop/CHARUSAT/INTERNSHIP/CGPA Calculator"
+g++ -std=c++17 -Wall -Wextra cgpa.cpp -o cgpa
+```
 
-### How to run:
-You need a C++ compiler (like g++ or clang++) installed on your system.
-1. Open your terminal/command prompt.
-2. Navigate to this folder.
-3. Compile the code by typing: `g++ cgpa.cpp -o cgpa`
-4. Run the code by typing: `./cgpa` (on Mac/Linux) or `cgpa.exe` (on Windows).
+---
+
+## How to Run
+
+### 1. Web UI Mode (Connected to C++ Backend)
+1. Start the C++ HTTP server on port `8082`:
+   ```bash
+   ./cgpa --server
+   ```
+   You will see:
+   ```text
+   CGPA Calculator C++ backend listening at http://127.0.0.1:8082
+   Open index.html in your browser and submit the form.
+   ```
+2. Open `index.html` in your web browser (Chrome, Safari, Firefox, etc.).
+3. Enter the number of courses, click **Generate Form**, fill in course names, grades, and credits, and click **Calculate CGPA**.
+
+### 2. Original Console Mode (Multi-Semester CLI)
+Run without arguments:
+```bash
+./cgpa
+```
+- Loads any saved semesters from `cgpa_records.txt` on startup.
+- Lets you enter courses for different semesters, update existing semesters, view all saved semesters with overall cumulative CGPA, or clear saved records.
+- Validates non-empty course names, grades (`A`, `B`, `C`, `D`, `F`), and positive integer credits.
+
+---
+
+## Frontend–Backend Communication & Endpoints
+
+- **Server Address**: `http://127.0.0.1:8082`
+- **Communication Flow**:
+  1. `script.js` collects the course names, selected letter grades (`A–F`), and credits from the existing HTML form.
+  2. It sends a JSON `POST` request to `http://127.0.0.1:8082/calculate` using the browser `fetch()` API.
+  3. `cgpa.cpp` parses and validates every course, calculates grade points (`gradePoint * credits`), total credits, and GPA using `calculateSemesterStats()`, and returns JSON.
+  4. `script.js` displays the returned table and GPA in the existing `#result-section`, or shows backend validation/connection errors using `alert()`.
+
+### Available HTTP Endpoints
+- `GET /` — Health check (`{"success": true, "message": "CGPA Calculator C++ backend is running."}`).
+- `POST /calculate` — Validates `{"courses": [{"name": "...", "grade": "A", "credits": 3}, ...]}` and returns calculated course points, `totalCredits`, `gpa`, and `savedCumulativeCGPA` (without overwriting `cgpa_records.txt`).
+- `GET /semesters` (or `GET /cgpa`) — Reads `cgpa_records.txt` via `loadSemestersFromFile()` and returns all saved semesters and `cumulativeCGPA`.
 
 ---
 
@@ -62,5 +75,5 @@ You need a C++ compiler (like g++ or clang++) installed on your system.
 - **D** = 4 Grade Points
 - **F** = 0 Grade Points
 
-Final CGPA = `(Total Grade Points) / (Total Credits)`
-(Where Total Grade Points for a subject = Grade Points × Credits)
+GPA / CGPA = `(Total Grade Points) / (Total Credits)`
+(Where Grade Points for a course = `Grade Point × Credits`)

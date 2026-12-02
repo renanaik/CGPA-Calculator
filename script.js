@@ -1,12 +1,25 @@
+const API_BASE_URL = "http://127.0.0.1:8082";
+
+// Map dropdown numeric point values to letter grades for the C++ backend
+function getSelectedLetterGrade(selectValue) {
+    const value = String(selectValue).trim();
+    if (value === "10") return "A";
+    if (value === "8") return "B";
+    if (value === "6") return "C";
+    if (value === "4") return "D";
+    if (value === "0") return "F";
+    return value;
+}
+
 // Function to dynamically generate input fields for courses
 function generateCourseInputs() {
     // Get the number of courses from the input
-    const numCourses = document.getElementById("num-courses").value;
+    const numCourses = Number(document.getElementById("num-courses").value);
     const coursesSection = document.getElementById("courses-section");
     const courseInputs = document.getElementById("course-inputs");
-    
+
     // Simple validation
-    if (numCourses < 1) {
+    if (!Number.isInteger(numCourses) || numCourses < 1) {
         alert("Please enter a valid number of courses.");
         return;
     }
@@ -19,7 +32,7 @@ function generateCourseInputs() {
         // Create a div container for the row
         const row = document.createElement("div");
         row.className = "course-row";
-        
+
         // Add HTML for Course Name, Grade, and Credits
         row.innerHTML = `
             <div>
@@ -50,71 +63,81 @@ function generateCourseInputs() {
     coursesSection.classList.remove("hidden");
 }
 
-// Function to calculate the CGPA
-function calculateCGPA() {
+// Function to send course data to the C++ backend and display the calculated results
+async function calculateCGPA() {
     const names = document.querySelectorAll(".course-name");
     const grades = document.querySelectorAll(".course-grade");
     const credits = document.querySelectorAll(".course-credit");
-    
-    let totalCredits = 0;
-    let totalGradePoints = 0;
-    
-    const resultBody = document.getElementById("result-body");
-    resultBody.innerHTML = ""; // Clear old results
 
-    // Loop through all entered courses
+    const courses = [];
     for (let i = 0; i < names.length; i++) {
-        const name = names[i].value || `Course ${i + 1}`;
-        const gradeValue = parseInt(grades[i].value); // E.g., 10, 8, 6
-        const creditValue = parseInt(credits[i].value); // E.g., 3, 4
-        
-        // Simple validation for empty credit
-        if (isNaN(creditValue) || creditValue < 1) {
-            alert("Please enter valid credits for all courses.");
+        const name = String(names[i].value).trim();
+        const grade = getSelectedLetterGrade(grades[i].value);
+        const rawCredit = String(credits[i].value).trim();
+
+        let creditValue = null;
+        if (rawCredit !== "") {
+            const parsed = Number(rawCredit);
+            creditValue = Number.isInteger(parsed) ? parsed : rawCredit;
+        }
+
+        courses.push({
+            name,
+            grade,
+            credits: creditValue
+        });
+    }
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/calculate`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ courses })
+        });
+
+        const data = await response.json();
+        if (!data.success) {
+            alert(data.message || "Invalid input.");
             return;
         }
 
-        // Calculate points for this specific course
-        const subjectPoints = gradeValue * creditValue;
-        
-        // Add to the totals
-        totalCredits += creditValue;
-        totalGradePoints += subjectPoints;
-        
-        // Determine letter grade for display purposes
-        let letterGrade = "";
-        if (gradeValue === 10) letterGrade = "A";
-        else if (gradeValue === 8) letterGrade = "B";
-        else if (gradeValue === 6) letterGrade = "C";
-        else if (gradeValue === 4) letterGrade = "D";
-        else letterGrade = "F";
+        const resultBody = document.getElementById("result-body");
+        resultBody.innerHTML = ""; // Clear old results
 
-        // Create a new row in the result table
-        const row = `
-            <tr>
-                <td>${name}</td>
-                <td>${letterGrade}</td>
-                <td>${creditValue}</td>
-                <td>${subjectPoints}</td>
-            </tr>
-        `;
-        resultBody.innerHTML += row;
+        for (const course of data.courses) {
+            const row = document.createElement("tr");
+
+            const nameCell = document.createElement("td");
+            nameCell.textContent = course.name;
+            row.appendChild(nameCell);
+
+            const gradeCell = document.createElement("td");
+            gradeCell.textContent = course.grade;
+            row.appendChild(gradeCell);
+
+            const creditsCell = document.createElement("td");
+            creditsCell.textContent = course.credits;
+            row.appendChild(creditsCell);
+
+            const pointsCell = document.createElement("td");
+            pointsCell.textContent = course.gradePoints;
+            row.appendChild(pointsCell);
+
+            resultBody.appendChild(row);
+        }
+
+        // Update the HTML with the C++ backend results
+        document.getElementById("total-credits").innerText = data.totalCredits;
+        document.getElementById("final-cgpa").innerText = Number(data.gpa).toFixed(2);
+
+        // Show results section and hide input section
+        document.getElementById("courses-section").classList.add("hidden");
+        document.getElementById("result-section").classList.remove("hidden");
+    } catch (error) {
+        alert("Unable to reach the C++ backend. Start it with './cgpa --server'.");
     }
-
-    // Calculate final CGPA/GPA
-    let cgpa = 0;
-    if (totalCredits > 0) {
-        cgpa = totalGradePoints / totalCredits;
-    }
-
-    // Update the HTML with the final results
-    document.getElementById("total-credits").innerText = totalCredits;
-    // toFixed(2) ensures it shows exactly 2 decimal places
-    document.getElementById("final-cgpa").innerText = cgpa.toFixed(2);
-
-    // Show results section and hide input section
-    document.getElementById("courses-section").classList.add("hidden");
-    document.getElementById("result-section").classList.remove("hidden");
 }
 
 // Function to reset the application
@@ -123,7 +146,7 @@ function resetCalculator() {
     document.getElementById("result-section").classList.add("hidden");
     document.getElementById("courses-section").classList.add("hidden");
     document.getElementById("setup-section").classList.remove("hidden");
-    
+
     // Reset the initial input
     document.getElementById("num-courses").value = 5;
 }
